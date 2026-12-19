@@ -223,17 +223,21 @@ pub async fn discover(net: &Net) -> Result<Discovery, String> {
     repos.retain(|r| !ov(&r.name).hidden);
 
     // 3. Latest release of every repo, in parallel.
-    let releases = join_all(repos.iter().map(|r| async move {
-        let body = net.get(&github::releases_url(&r.name)).await.ok().flatten()?;
+    // Err = GitHub couldn't be asked (offline, rate-limited, not cached),
+    // which is different from Ok(None) = the repo has no release.
+    let releases: Vec<Result<Option<Release>, String>> = join_all(repos.iter().map(|r| async move {
+        let Some(body) = net.get(&github::releases_url(&r.name)).await? else { return Ok(None) };
+        let list: Vec<Release> = serde_json::from_str(&body).map_err(|e| format!("Unexpected answer from GitHub: {e}"))?;
         // newest first; the latest proper release, same as GitHub's "Latest"
-        serde_json::from_str::<Vec<Release>>(&body).ok()?.into_iter().find(|r| !r.draft && !r.prerelease)
+        Ok(list.into_iter().find(|r| !r.draft && !r.prerelease))
     }))
     .await;
+    let first_failure = releases.iter().find_map(|r| r.as_ref().err().cloned());
 
     let entries = registry::scan();
     let mut apps = Vec::new();
     for (repo, release) in repos.into_iter().zip(releases) {
-        let Some(release) = release else { continue };
+        let Ok(Some(release)) = release else { continue };
         let Some(asset) = pick_asset(&repo.name, &release.assets) else { continue };
         let o = ov(&repo.name);
         let is_self = repo.name.eq_ignore_ascii_case(github::SELF_REPO);
@@ -292,6 +296,13 @@ pub async fn discover(net: &Net) -> Result<Discovery, String> {
         })
         .collect();
     apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    // Nothing found *because* GitHub couldn't be asked is an error, never
+    // "no apps". (Some found + some failed = partial list; the UI says so.)
+    if apps.is_empty() {
+        if let Some(e) = first_failure {
+            return Err(e);
+        }
+    }
     Ok(Discovery { apps })
 }
 
@@ -327,6 +338,22 @@ mod tests {
         let a = [asset("Puhdater.exe"), asset("puhdater-0.1.0.zip")];
         assert_eq!(pick_asset("puhdater", &a).unwrap().name, "Puhdater.exe");
         assert!(pick_asset("puhdater", &[asset("Puhdater-setup.exe"), asset("Puhdater-arm64.exe")]).is_none());
+    }
+
+    /// The repo list is known but none of the release lookups can be answered
+    /// (rate-limited / offline / not cached yet). That must be an error, not
+    /// "this person has no apps".
+    #[tokio::test]
+    async fn unanswerable_release_lookups_are_an_error_not_an_empty_list() {
+        let dir = std::env::temp_dir().join(format!("puhdater-catalog-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let repos = r#"[{"name":"Boarder","description":"x","html_url":"https://github.com/H4ck3rPr0G4m3r/Boarder","default_branch":"main"}]"#;
+        let cache = serde_json::json!({ "entries": { github::repos_url(1): { "etag": null, "body": repos } } });
+        std::fs::write(dir.join("http-cache.json"), cache.to_string()).unwrap();
+        let net = Net::load(&dir, false); // cache only: the release lookup can't be answered
+        let result = discover(&net).await;
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(result.is_err(), "expected an error, got {} apps", result.map(|d| d.apps.len()).unwrap_or(0));
     }
 
     #[test]

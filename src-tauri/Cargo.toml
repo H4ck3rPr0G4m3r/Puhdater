@@ -1,6 +1,6 @@
 [package]
 name = "puhdater"
-version = "0.1.0"
+version = "0.1.1"
 description = "One-click installer and updater for H4ck3rPr0G4m3r's Windows apps"
 authors = ["Nagy Péter Zalán <nagy.peter.zalan@gmail.com>"]
 edition = "2021"

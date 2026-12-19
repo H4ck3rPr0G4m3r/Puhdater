@@ -346,7 +346,10 @@ function renderSummary(counts) {
 
 function applySnapshot(snap, { fromCache }) {
   if (!snap) return;
-  if (snap.apps.length || !fromCache) {
+  // A failed refresh never wipes a list we already have: keep it, and the
+  // notice explains why it may be out of date.
+  const failedRefresh = !fromCache && snap.error;
+  if (snap.apps.length || (!fromCache && !(failedRefresh && apps.size))) {
     apps = new Map(snap.apps.map((a) => [a.repo, a]));
   }
   if (!fromCache) lastSnapshot = snap;
@@ -371,7 +374,7 @@ function applySnapshot(snap, { fromCache }) {
 
 function renderNotice(snap, fromCache) {
   const n = $("notice");
-  if (fromCache || !snap.problem || apps.size === 0) {
+  if (fromCache || !(snap.problem || snap.error) || apps.size === 0) {
     n.hidden = true;
     return;
   }

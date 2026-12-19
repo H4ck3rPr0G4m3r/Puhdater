@@ -63,12 +63,13 @@ export function mockBackend(mode) {
     async invoke(cmd, args) {
       switch (cmd) {
         case "cached":
-          return mode === "normal" || mode === "busy" || mode === "messages" || mode === "offline" ? snap() : { apps: [], error: "not cached" };
+          return ["normal", "busy", "messages", "offline", "refreshfail"].includes(mode) ? snap() : { apps: [], error: "not cached" };
         case "refresh":
           await sleep(mode === "loading" ? 1e9 : mode === "normal" ? 600 : 0);
           if (mode === "empty") { apps = []; return snap(); }
           if (mode === "error") return { apps: [], checkedAt: null, problem: "offline", error: "Can't reach GitHub" };
           if (mode === "offline") return snap({ problem: "offline" });
+          if (mode === "refreshfail") return { apps: [], checkedAt: Date.now() - 3600e3, problem: "rateLimited", error: "GitHub rate limit reached" };
           return snap({ checkedAt: Date.now() });
         case "install": {
           const a = apps.find((x) => x.repo === args.repo);
