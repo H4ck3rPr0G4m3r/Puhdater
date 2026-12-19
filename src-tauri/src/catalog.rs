@@ -224,8 +224,9 @@ pub async fn discover(net: &Net) -> Result<Discovery, String> {
 
     // 3. Latest release of every repo, in parallel.
     let releases = join_all(repos.iter().map(|r| async move {
-        let body = net.get(&github::latest_release_url(&r.name)).await.ok().flatten()?;
-        serde_json::from_str::<Release>(&body).ok()
+        let body = net.get(&github::releases_url(&r.name)).await.ok().flatten()?;
+        // newest first; the latest proper release, same as GitHub's "Latest"
+        serde_json::from_str::<Vec<Release>>(&body).ok()?.into_iter().find(|r| !r.draft && !r.prerelease)
     }))
     .await;
 

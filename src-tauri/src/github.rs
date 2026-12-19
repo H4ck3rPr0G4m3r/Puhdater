@@ -59,6 +59,10 @@ pub struct Repo {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Release {
     pub tag_name: String,
+    #[serde(default)]
+    pub draft: bool,
+    #[serde(default)]
+    pub prerelease: bool,
     pub html_url: String,
     pub body: Option<String>,
     pub published_at: Option<String>,
@@ -206,8 +210,11 @@ pub fn repos_url(page: u32) -> String {
     format!("{API}/users/{OWNER}/repos?per_page=100&type=owner&sort=pushed&page={page}")
 }
 
-pub fn latest_release_url(repo: &str) -> String {
-    format!("{API}/repos/{OWNER}/{repo}/releases/latest")
+/// The release *list* rather than `/releases/latest`: a repo with no releases
+/// answers `[]` with an ETag (free to re-check via 304), where `/latest`
+/// answers an uncacheable 404 that costs a request on every refresh.
+pub fn releases_url(repo: &str) -> String {
+    format!("{API}/repos/{OWNER}/{repo}/releases?per_page=10")
 }
 
 pub fn raw_url(repo: &str, branch: &str, path: &str) -> String {
