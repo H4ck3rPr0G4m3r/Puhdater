@@ -1,0 +1,15 @@
+{
+  "name": "puhdater",
+  "private": true,
+  "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle",
+    "icons": "tauri icon assets/icon.svg"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@phosphor-icons/core": "^2"
+  }
+}

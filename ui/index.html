@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Nagy Péter Zalán (H4ck3r_pr0_g4m3r) -->
+<!-- SPDX-License-Identifier: LicenseRef-NPZ-SL-1.0 -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Puhdater</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <img class="mark" src="logo.svg" alt="" width="32" height="32" />
+      <div class="titles">
+        <h1>Puhdater</h1>
+        <p class="summary" id="summary" aria-live="polite">Looking for apps</p>
+      </div>
+      <button class="icon-btn" id="refresh" type="button" aria-label="Check for updates" title="Check for updates"></button>
+    </header>
+
+    <p class="notice" id="notice" role="status" hidden></p>
+
+    <main id="main">
+      <section class="group" id="sec-update" hidden>
+        <div class="group-head">
+          <h2>Updates <span class="count" id="count-update"></span></h2>
+          <button class="btn primary sm" id="update-all" type="button">Update all</button>
+        </div>
+        <ul class="list surface" id="list-update"></ul>
+      </section>
+
+      <section class="group" id="sec-installed" hidden>
+        <div class="group-head"><h2>Installed</h2></div>
+        <ul class="list surface" id="list-installed"></ul>
+      </section>
+
+      <section class="group quiet" id="sec-more" hidden>
+        <div class="group-head"><h2>More apps by H4ck3rPr0G4m3r</h2></div>
+        <ul class="list" id="list-more"></ul>
+      </section>
+
+      <section class="group" id="sec-skeleton" aria-hidden="true">
+        <div class="group-head"><span class="sk sk-h"></span></div>
+        <ul class="list surface">
+          <li class="row sk-row"><span class="sk sk-icon"></span><span class="sk-lines"><span class="sk sk-name"></span><span class="sk sk-meta"></span></span><span class="sk sk-btn"></span></li>
+          <li class="row sk-row"><span class="sk sk-icon"></span><span class="sk-lines"><span class="sk sk-name"></span><span class="sk sk-meta"></span></span><span class="sk sk-btn"></span></li>
+          <li class="row sk-row"><span class="sk sk-icon"></span><span class="sk-lines"><span class="sk sk-name"></span><span class="sk sk-meta"></span></span><span class="sk sk-btn"></span></li>
+        </ul>
+      </section>
+
+      <section class="empty" id="sec-error" hidden>
+        <span class="empty-icon" id="error-icon"></span>
+        <h2 id="error-title">Can't reach GitHub</h2>
+        <p id="error-text">Puhdater looks up apps on GitHub, so it needs an internet connection the first time. Check your connection and try again.</p>
+        <button class="btn primary" id="error-retry" type="button">Try again</button>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span id="own-version"></span>
+      <button class="link" type="button" data-href="https://github.com/H4ck3rPr0G4m3r/puhdater">Source on GitHub</button>
+    </footer>
+  </body>
+</html>
